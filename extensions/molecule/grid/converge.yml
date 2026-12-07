@@ -13,5 +13,5 @@
           - ops
           - belle
         grid_node_type: wn
-        grid_fetchcrl_options:
+        grid_fetch_crl_options:
           rcmode: noretrievalerrors
