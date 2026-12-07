@@ -4,6 +4,12 @@ clip.grid Release Notes
 
 .. contents:: Topics
 
+v2.5.2
+======
+Release Summary
+---------------
+- Grid (bugfix): Check mode (--check) no longer fails with "Could not find the requested service dnf-automatic.timer" on a host that doesn't have dnf-automatic yet. With grid_igtf_auto_update the role skips the timer task in check mode when dnf-automatic would be installed, since that install is only simulated
+
 v2.5.1
 ======
 Release Summary
