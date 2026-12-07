@@ -25,3 +25,15 @@
           - "'wn' in ansible_facts.packages"
         fail_msg: "Grid WN package is not installed"
         success_msg: "Grid WN package is installed"
+
+    - name: Read fetch-crl site configuration
+      ansible.builtin.slurp:
+        src: /etc/fetch-crl.d/10-site.conf
+      register: fetch_crl_site_conf
+
+    - name: Assert grid_fetch_crl_options is written to the site configuration
+      ansible.builtin.assert:
+        that:
+          - "'rcmode = noretrievalerrors' in (fetch_crl_site_conf.content | b64decode)"
+        fail_msg: "grid_fetch_crl_options is not in /etc/fetch-crl.d/10-site.conf"
+        success_msg: "grid_fetch_crl_options is in /etc/fetch-crl.d/10-site.conf"

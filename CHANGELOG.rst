@@ -4,6 +4,13 @@ clip.grid Release Notes
 
 .. contents:: Topics
 
+v2.4.0
+======
+Release Summary
+---------------
+- Grid (breaking): Rename grid_fetchcrl_options to grid_fetch_crl_options, matching grid_enable_fetch_crl. The old name is removed and is now ignored: rename it in your inventory. Before, setting grid_fetch_crl_options had no effect. Check any options you set under that name: they now reach /etc/fetch-crl.d/10-site.conf
+- Docs: Fix the grid README default for the fetch-crl options (a dictionary, not a list) and add an example
+
 v2.3.1
 ======
 Release Summary

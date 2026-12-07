@@ -36,9 +36,10 @@ from the CVMFS repositoru grid.cern.ch
 
 RPMs of CA polices to be installed
 
-    grid_fetchcrl_options: []
+    grid_fetch_crl_options: {}
 
-Options for fetchcrl are passed as a hash. Following keys are possible.
+Options for fetch-crl, passed as a dictionary and written as `key = value` lines to
+`/etc/fetch-crl.d/10-site.conf`. Possible keys include:
 -   agingtolerance: 24
 -   nosymlinks: true
 -   nowarnings: true
@@ -48,7 +49,11 @@ Options for fetchcrl are passed as a hash. Following keys are possible.
 -   parallelism: 4
 -   logmode: syslog
 
-Details for the parameters see [Nikhef Wiki](https://wiki.nikhef.nl/grid/FetchCRL3)
+Details for the parameters see [Nikhef Wiki](https://wiki.nikhef.nl/grid/FetchCRL3). Example:
+
+    grid_fetch_crl_options:
+      http_proxy: http://proxy.example.org:3128
+      parallelism: 4
 
     grid_vos: []
 

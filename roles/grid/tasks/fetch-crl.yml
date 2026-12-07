@@ -5,7 +5,7 @@
   ansible.builtin.copy:
     content: |
       # Ansible managed file - do not edit manually
-      {% for key, value in grid_fetchcrl_options.items() %}
+      {% for key, value in grid_fetch_crl_options.items() %}
       {{ key }} = {{ value }}
       {% endfor %}
     dest: /etc/fetch-crl.d/10-site.conf
