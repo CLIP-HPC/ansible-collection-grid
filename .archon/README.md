@@ -100,9 +100,8 @@ the gate already handed over. The pack's guide at
 many runs to allow at once.
 
 Allow one build run at a time for this repository. Every Molecule scenario starts
-privileged systemd containers with the fixed names `container_rockylinux9` and
-`container_rockylinux10`, so two builds on one host would destroy each other's
-containers.
+a privileged systemd container with the fixed name `container_rockylinux10`, so two
+builds on one host would destroy each other's containers.
 
 Molecule runs here with Podman through the `containers.podman` collection; Docker and
 `DOCKER_HOST` play no part. On a Mac, the Podman machine must be running and able to
