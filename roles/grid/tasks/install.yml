@@ -4,7 +4,7 @@
 
 - name: Install IGTF Repository and packages
   ansible.builtin.import_tasks: igtf.yml
-  tags: ["grid", "repos"]
+  tags: ["grid", "repos", "igtf"]
 
 - name: Configure UMD and WLCG repositories
   ansible.builtin.import_tasks: repos.yml

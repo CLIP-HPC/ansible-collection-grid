@@ -30,11 +30,33 @@ package is then removed (the GPG keys are left in place).
 Enable grid certificates. 'cvmfs' implies the usage of certificates
 from the CVMFS repositoru grid.cern.ch
 
-    grid_ca_polices_pkgs:
+    grid_igtf_packages:
       - ca-policy-egi-core
       - ca-policy-lcg
 
-RPMs of CA polices to be installed
+IGTF CA policy RPMs to install from the `EGI-trustanchors` repository. They pull in the
+`ca_*` packages of the CAs. (Older versions of this README named it `grid_ca_polices_pkgs`,
+which the role never read.)
+
+    grid_igtf_package_state: latest
+
+State of `grid_igtf_packages`. With `latest`, every run of the role upgrades them to the newest
+IGTF release, which also installs new `ca_*` packages and upgrades the existing ones, so nodes
+can validate servers whose certificates come from newly added CAs. Set to `present` to keep the
+installed release. When the CA packages change, the role runs `fetch-crl` once (if
+`grid_enable_fetch_crl` is true), so new CAs get their CRLs before the next `fetch-crl.timer`
+run. A failed `fetch-crl` run doesn't fail the play; its exit code and errors are printed.
+
+    grid_igtf_auto_update: false
+
+Also upgrade the CA packages between Ansible runs: installs `dnf-automatic`, writes
+`/etc/dnf/automatic.conf` and enables `dnf-automatic.timer`. The configuration applies
+updates with up to an hour of random delay, and its `[base]` section sets
+`includepkgs` to `grid_igtf_packages` and `ca_*`, so `dnf-automatic` upgrades only the CA
+packages; `dnf` and `dnf.conf` are not affected. The role then owns `/etc/dnf/automatic.conf`,
+so leave it `false` on hosts that use `dnf-automatic` for other packages. Setting it back to
+`false` doesn't remove `dnf-automatic` or stop its timer. Updates made by `dnf-automatic` don't
+run `fetch-crl`; new CAs get their CRLs at the next `fetch-crl.timer` run (every 6 hours).
 
     grid_fetch_crl_options: {}
 
@@ -79,14 +101,16 @@ Install host certificate. The certificates is provided as hash
 `main.yml` runs `install.yml` and then `configure.yml`. To install packages in an image
 build and configure at first boot, run them separately with `tasks_from`:
 
--   `install.yml`: IGTF repository and CA packages, WLCG/UMD repositories, VOMS packages
-    (`grid_vos`), `fetch-crl` and the `wn`/`ui` metapackage with HEP_OSlibs (`grid_node_type`).
-    Starts no services.
--   `configure.yml`: fetch-crl configuration and timer, VOMS profile and `/etc/vomses` link
+-   `install.yml`: IGTF repository and CA packages, `dnf-automatic` (`grid_igtf_auto_update`),
+    WLCG/UMD repositories, VOMS packages (`grid_vos`), `fetch-crl` and the `wn`/`ui` metapackage
+    with HEP_OSlibs (`grid_node_type`). Starts no services; when the CA packages change, it runs
+    `fetch-crl` once at the end of the play.
+-   `configure.yml`: fetch-crl configuration and timer, `dnf-automatic` configuration and timer
+    (`grid_igtf_auto_update`), VOMS profile and `/etc/vomses` link
     (`grid_use_cvmfs_for_voms_certs`), host certificate.
 
-Pass the same `grid_enable_fetch_crl`, `grid_use_cvmfs_for_voms_certs`, `grid_vos`,
-`grid_node_type` and repository variables to both.
+Pass the same `grid_enable_fetch_crl`, `grid_igtf_packages`, `grid_igtf_auto_update`,
+`grid_use_cvmfs_for_voms_certs`, `grid_vos`, `grid_node_type` and repository variables to both.
 
     - name: Install grid packages
       ansible.builtin.include_role:

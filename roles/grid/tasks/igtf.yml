@@ -9,9 +9,16 @@
     gpgcheck: true
     gpgkey: "https://repository.egi.eu/sw/production/cas/1/GPG-KEY-EUGridPMA-RPM-4"
 
-- name: igtf | Ensure EGI Policy Core and WLCG CA package is present
+# A policy package requires its ca_* packages at the same release, so upgrading it
+# also installs new CAs and upgrades the existing ones.
+- name: igtf | Ensure IGTF CA policy packages are {{ grid_igtf_package_state }}
   ansible.builtin.package:
-    name:
-      - ca-policy-egi-core
-      - ca-policy-lcg
+    name: "{{ grid_igtf_packages }}"
+    state: "{{ grid_igtf_package_state }}"
+  notify: grid | IGTF CA packages changed
+
+- name: igtf | Install dnf-automatic for IGTF CA updates
+  ansible.builtin.package:
+    name: dnf-automatic
     state: present
+  when: grid_igtf_auto_update | bool

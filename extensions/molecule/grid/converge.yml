@@ -15,3 +15,5 @@
         grid_node_type: wn
         grid_fetch_crl_options:
           rcmode: noretrievalerrors
+        # One host per value: EL10 checks dnf-automatic, EL9 the default without it.
+        grid_igtf_auto_update: "{{ inventory_hostname == 'container_rockylinux10' }}"

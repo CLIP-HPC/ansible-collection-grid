@@ -1,2 +1,24 @@
 ---
 # handlers file for grid role
+
+# Fetch the CRLs of new or replaced CAs now instead of at the next fetch-crl.timer run.
+# Best effort: depending on rcmode, fetch-crl exits non-zero when a single CRL server is
+# unreachable, which must not fail the play. fetch-crl.timer retries every 6 hours.
+- name: Run fetch-crl for new or replaced IGTF CAs
+  ansible.builtin.command: /usr/sbin/fetch-crl
+  register: grid_fetch_crl_run
+  changed_when: true
+  failed_when: false
+  timeout: 600
+  when: grid_enable_fetch_crl | bool
+  listen: grid | IGTF CA packages changed
+
+- name: Report fetch-crl errors
+  ansible.builtin.debug:
+    msg: >-
+      fetch-crl exited with {{ grid_fetch_crl_run.rc }}; fetch-crl.timer retries.
+      {{ (grid_fetch_crl_run.stderr_lines | default([]) + grid_fetch_crl_run.stdout_lines | default([]))[-20:] | join(' / ') }}
+  when:
+    - grid_enable_fetch_crl | bool
+    - grid_fetch_crl_run.rc | default(0) != 0
+  listen: grid | IGTF CA packages changed
