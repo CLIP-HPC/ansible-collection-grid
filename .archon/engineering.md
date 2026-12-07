@@ -112,8 +112,8 @@ matching rules above.
   - a change to a shared file, that is `extensions/molecule/` outside a role's
     directory, `tests/requirements.yml`, `pyproject.toml` or `uv.lock`, runs every
     scenario, as CI does.
-- **One scenario at a time on a host.** The container names come from the shared
-  inventory (`container_rockylinux9`, `container_rockylinux10`) and do not use
+- **One scenario at a time on a host.** The container name comes from the shared
+  inventory (`container_rockylinux10`) and does not use
   `INSTANCE_ID`. Two scenarios on one host, from this run or another, would share and
   destroy each other's containers. A container left over from an earlier run is a
   broken host under rule 5.

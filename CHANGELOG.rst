@@ -4,7 +4,7 @@ clip.grid Release Notes
 
 .. contents:: Topics
 
-v2.4.0
+v2.5.0
 ======
 Release Summary
 ---------------
@@ -14,6 +14,7 @@ Release Summary
 - Grid: Run fetch-crl once when the CA packages change, so new CAs get their CRLs before the next fetch-crl.timer run
 - Grid: Add grid_igtf_auto_update (default false) to upgrade only the CA packages between runs with dnf-automatic, limited through includepkgs in the [base] section of /etc/dnf/automatic.conf
 - Grid: Add grid_igtf_packages for the CA policy packages. It replaces grid_ca_polices_pkgs, which the README documented but the role never read
+- Tests: Run the Molecule scenarios on Rocky Linux 10 only. EL9 is no longer tested
 
 v2.3.1
 ======
