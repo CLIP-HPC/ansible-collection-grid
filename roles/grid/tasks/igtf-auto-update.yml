@@ -11,8 +11,11 @@
     group: root
     mode: "0644"
 
+# In check mode the dnf-automatic install in igtf.yml is only simulated, so a host without it
+# has no timer unit yet. default({}): install.yml doesn't run when callers use tasks_from: configure.yml.
 - name: igtf-auto-update | Enable and start dnf-automatic timer
   ansible.builtin.systemd:
     name: dnf-automatic.timer
     enabled: true
     state: started
+  when: not (ansible_check_mode and (grid_igtf_dnf_automatic_install | default({})) is changed)

@@ -21,4 +21,5 @@
   ansible.builtin.package:
     name: dnf-automatic
     state: present
+  register: grid_igtf_dnf_automatic_install
   when: grid_igtf_auto_update | bool
