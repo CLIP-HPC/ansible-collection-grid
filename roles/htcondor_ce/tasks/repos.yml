@@ -1,4 +1,7 @@
 ---
+# research.cs.wisc.edu sometimes stalls the TLS handshake past the default 10 second timeout,
+# so the tasks that download from it retry.
+
 # The key is only imported, never removed: removing it by URL would require
 # downloading it, which is not possible when the repository comes from Satellite.
 - name: repos | Import HTCondor GPG key
@@ -8,6 +11,10 @@
   ansible.builtin.rpm_key:
     key: "https://research.cs.wisc.edu/htcondor/repo/keys/HTCondor-{{ htcondor_ce_release }}-Key"
     state: present
+  register: htcondor_ce_key_import
+  until: htcondor_ce_key_import is succeeded
+  retries: 5
+  delay: 10
 
 # EL10.3+ ships an OpenPGP v6 release key. rpm_key pipes every key in the rpm
 # database through gpg, which cannot parse v6 keys, so it fails for any key.
@@ -24,6 +31,11 @@
         owner: root
         group: root
         mode: "0644"
+        timeout: 30
+      register: htcondor_ce_key_download
+      until: htcondor_ce_key_download is succeeded
+      retries: 5
+      delay: 10
 
     - name: repos | Import HTCondor GPG key with rpmkeys
       ansible.builtin.shell: |
@@ -35,7 +47,17 @@
       register: htcondor_ce_el10_key_import
       changed_when: "'imported' in htcondor_ce_el10_key_import.stdout"
 
+# dnf downloads a package given by URL on every run, even when it is installed, so the
+# release package is only installed when its version for htcondor_ce_release is missing.
+- name: repos | Gather installed packages
+  when: htcondor_ce_repo_install | bool
+  ansible.builtin.package_facts:
+    manager: rpm
+
 - name: repos | Install HTCondor stable repository
+  when: >-
+    not (htcondor_ce_repo_install | bool)
+    or htcondor_ce_release not in (ansible_facts['packages']['htcondor-release'] | default([]) | map(attribute='version') | list)
   vars:
     htcondor_repo_pkg: >-
       {{
@@ -55,3 +77,7 @@
   ansible.builtin.package:
     name: "{{ htcondor_repo_pkg }}"
     state: "{{ htcondor_ce_repo_install | ternary('installed', 'absent') }}"
+  register: htcondor_ce_repo_pkg_install
+  until: htcondor_ce_repo_pkg_install is succeeded
+  retries: 5
+  delay: 10

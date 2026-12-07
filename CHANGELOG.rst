@@ -4,6 +4,13 @@ clip.grid Release Notes
 
 .. contents:: Topics
 
+v2.5.1
+======
+Release Summary
+---------------
+- HTCondor-CE (bugfix): Retry the downloads from research.cs.wisc.edu (GPG key and release package), whose TLS handshake sometimes times out, and give the EL10 key download a 30 second timeout
+- HTCondor-CE: Install the htcondor-release package from its URL only when the package for htcondor_ce_release is missing. dnf downloaded it on every run before, so runs no longer contact research.cs.wisc.edu once the repository is set up
+
 v2.5.0
 ======
 Release Summary
