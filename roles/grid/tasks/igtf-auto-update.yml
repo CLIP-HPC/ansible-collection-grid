@@ -1,0 +1,18 @@
+---
+# Keep the IGTF CA packages current between Ansible runs (dnf-automatic is installed in igtf.yml).
+# The [base] section of automatic.conf overrides dnf.conf for dnf-automatic only, so its
+# includepkgs limits automatic updates to the CA packages.
+
+- name: igtf-auto-update | Configure dnf-automatic to upgrade only the IGTF CA packages
+  ansible.builtin.template:
+    src: automatic.conf.j2
+    dest: /etc/dnf/automatic.conf
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: igtf-auto-update | Enable and start dnf-automatic timer
+  ansible.builtin.systemd:
+    name: dnf-automatic.timer
+    enabled: true
+    state: started

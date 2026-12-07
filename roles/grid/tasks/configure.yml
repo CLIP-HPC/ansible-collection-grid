@@ -6,6 +6,11 @@
   when: grid_enable_fetch_crl | bool
   tags: ["grid", "fetch-crl"]
 
+- name: Configure dnf-automatic for IGTF CA updates
+  ansible.builtin.import_tasks: igtf-auto-update.yml
+  when: grid_igtf_auto_update | bool
+  tags: ["grid", "igtf"]
+
 - name: Configure VOMS
   ansible.builtin.import_tasks: voms.yml
   when: grid_use_cvmfs_for_voms_certs | bool

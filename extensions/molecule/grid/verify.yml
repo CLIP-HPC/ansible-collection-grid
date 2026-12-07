@@ -37,3 +37,97 @@
           - "'rcmode = noretrievalerrors' in (fetch_crl_site_conf.content | b64decode)"
         fail_msg: "grid_fetch_crl_options is not in /etc/fetch-crl.d/10-site.conf"
         success_msg: "grid_fetch_crl_options is in /etc/fetch-crl.d/10-site.conf"
+
+    # IGTF CA packages (grid_igtf_package_state: latest by default)
+    - name: Check for pending IGTF CA package updates
+      ansible.builtin.command: dnf -q check-update ca-policy-egi-core ca-policy-lcg 'ca_*'
+      register: grid_verify_ca_updates
+      changed_when: false
+      failed_when: grid_verify_ca_updates.rc not in [0, 100]
+
+    - name: Assert IGTF CA packages are installed and current
+      ansible.builtin.assert:
+        that:
+          - "'ca-policy-egi-core' in ansible_facts.packages"
+          - "'ca-policy-lcg' in ansible_facts.packages"
+          - grid_verify_ca_updates.rc == 0
+        fail_msg: "IGTF CA packages are missing or not at the newest version: {{ grid_verify_ca_updates.stdout }}"
+        success_msg: "IGTF CA packages are installed and current"
+
+    - name: Find CRLs fetched for the installed CAs
+      ansible.builtin.find:
+        paths: /etc/grid-security/certificates
+        patterns: "*.r0"
+      register: grid_verify_crls
+
+    - name: Assert fetch-crl ran after the CA packages were installed
+      ansible.builtin.assert:
+        that:
+          - grid_verify_crls.matched > 0
+        fail_msg: "No CRLs in /etc/grid-security/certificates"
+        success_msg: "{{ grid_verify_crls.matched }} CRLs in /etc/grid-security/certificates"
+
+    # dnf-automatic (grid_igtf_auto_update, enabled on EL10 only in converge.yml)
+    - name: Assert dnf-automatic is not installed without grid_igtf_auto_update
+      ansible.builtin.assert:
+        that:
+          - "'dnf-automatic' not in ansible_facts.packages"
+        fail_msg: "dnf-automatic is installed although grid_igtf_auto_update is false"
+        success_msg: "dnf-automatic is not installed"
+      when: inventory_hostname != 'container_rockylinux10'
+
+    - name: Check dnf-automatic for IGTF CA updates
+      when: inventory_hostname == 'container_rockylinux10'
+      block:
+        - name: Check dnf-automatic timer
+          ansible.builtin.systemd:
+            name: dnf-automatic.timer
+          register: grid_verify_dnf_automatic_timer
+
+        - name: Read dnf-automatic configuration
+          ansible.builtin.slurp:
+            src: /etc/dnf/automatic.conf
+          register: grid_verify_automatic_conf
+
+        - name: Assert dnf-automatic timer is enabled and limited to the CA packages
+          ansible.builtin.assert:
+            that:
+              - "'dnf-automatic' in ansible_facts.packages"
+              - grid_verify_dnf_automatic_timer.status.ActiveState == "active"
+              - grid_verify_dnf_automatic_timer.status.UnitFileState == "enabled"
+              - >-
+                'includepkgs = ca-policy-egi-core ca-policy-lcg ca_*'
+                in (grid_verify_automatic_conf.content | b64decode)
+            fail_msg: "dnf-automatic is not installed, its timer is not running, or it is not limited to the CA packages"
+            success_msg: "dnf-automatic timer is running and limited to the CA packages"
+
+        - name: List pending non-CA updates before dnf-automatic runs
+          ansible.builtin.command: dnf -q check-update
+          register: grid_verify_updates_before
+          changed_when: false
+          failed_when: grid_verify_updates_before.rc not in [0, 100]
+
+        # Without --timer, dnf-automatic skips random_sleep.
+        - name: Run dnf-automatic once
+          ansible.builtin.command: /usr/bin/dnf-automatic /etc/dnf/automatic.conf
+          changed_when: false
+
+        - name: List pending non-CA updates after dnf-automatic ran
+          ansible.builtin.command: dnf -q check-update
+          register: grid_verify_updates_after
+          changed_when: false
+          failed_when: grid_verify_updates_after.rc not in [0, 100]
+
+        - name: Assert dnf-automatic upgraded no other package
+          vars:
+            grid_verify_pending_before: >-
+              {{ grid_verify_updates_before.stdout_lines | map('split') | selectattr('2', 'defined')
+                 | map('first') | reject('match', '^(ca_|ca-policy-)') | list }}
+            grid_verify_pending_after: >-
+              {{ grid_verify_updates_after.stdout_lines | map('split') | selectattr('2', 'defined')
+                 | map('first') | reject('match', '^(ca_|ca-policy-)') | list }}
+          ansible.builtin.assert:
+            that:
+              - grid_verify_pending_after == grid_verify_pending_before
+            fail_msg: "dnf-automatic changed the pending non-CA updates: {{ grid_verify_pending_before | difference(grid_verify_pending_after) }}"
+            success_msg: "{{ grid_verify_pending_before | length }} pending non-CA updates were left alone"

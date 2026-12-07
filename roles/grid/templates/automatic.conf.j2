@@ -1,0 +1,18 @@
+{{ ansible_managed | comment }}
+# dnf-automatic upgrades only the IGTF CA packages (grid_igtf_auto_update).
+
+[commands]
+upgrade_type = default
+random_sleep = 3600
+network_online_timeout = 60
+download_updates = yes
+apply_updates = yes
+reboot = never
+
+[emitters]
+emit_via = stdio
+
+[base]
+debuglevel = 1
+# Policy upgrades install new ca_* packages and upgrade the existing ones.
+includepkgs = {{ (grid_igtf_packages + ['ca_*']) | join(' ') }}

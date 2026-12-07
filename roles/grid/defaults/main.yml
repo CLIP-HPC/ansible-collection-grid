@@ -5,6 +5,18 @@ grid_install_umd_repo: true
 grid_enable_fetch_crl: true
 grid_enable_certificates: true
 grid_fetch_crl_options: {}
+
+# IGTF CA policy packages from the EGI-trustanchors repository. They pull in the ca_* packages.
+grid_igtf_packages:
+  - ca-policy-egi-core
+  - ca-policy-lcg
+# 'latest' upgrades the CA packages on every run, so new IGTF releases (new or replaced CAs) reach
+# deployed nodes. Set to 'present' to keep the installed release.
+grid_igtf_package_state: latest
+# Upgrade only the IGTF CA packages between Ansible runs with dnf-automatic. The role then owns
+# /etc/dnf/automatic.conf, so leave it false when dnf-automatic is used for other packages.
+grid_igtf_auto_update: false
+
 grid_vos: []
 grid_host_certificate: {}
 
