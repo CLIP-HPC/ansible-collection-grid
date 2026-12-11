@@ -37,18 +37,6 @@ Each role's `README.md` documents its own variables and dependencies; check the 
 - Molecule test fixtures are centralized in `extensions/molecule/` rather than duplicated per role: a shared `inventory/` (with a `containers.yml` group), a shared `config.yml`, and one scenario directory per role (`cvmfs/`, `eosxd/`, `grid/`, `htcondor_ce/`) plus a bare `default/` scenario. When adding a new role or scenario, follow this shared-fixture pattern instead of adding a `molecule/` directory inside the role.
 - CI (`.github/workflows/ci.yml`) delegates entirely to the org-wide reusable workflow `vbc-it/github-action-workflows`, running on a self-hosted runner, and publishes to Automation Hub on success — this repo's workflow file itself has no test logic. It runs on pull requests, pushes to `main`, tags, and a weekly schedule; a newer push to a PR cancels its running CI. Molecule runs the scenarios of changed roles, or of all roles on tags (before publishing), the schedule, `workflow_dispatch`, and changes to shared files (`extensions/molecule/` outside role scenarios, `tests/requirements.yml`, `pyproject.toml`, `uv.lock`). Keep `sanity_ansible_versions` in line with `requires_ansible` in `meta/runtime.yml`.
 
-## Archon factory runs
-
-Issues a code owner opens are triaged, built and delivered as pull requests by Archon's SDLC queues, without a developer in the session. Setup and operation are described in [`.archon/README.md`](.archon/README.md).
-
-A run that Archon started (it has `ARTIFACTS_DIR` set and works on an issue's item) follows this document with three differences:
-
-- **Confirmations.** The answers in [`.archon/sdlc/policy/rulings.md`](.archon/sdlc/policy/rulings.md) replace the interactive steps of "Required routing": the run asks for no branch name, RFC number or confirmation before it commits, pushes to its own branch or opens a draft pull request. Merging, tagging, releasing and changes to protected paths still need a maintainer.
-- **Checks before a push.** [`.archon/engineering.md`](.archon/engineering.md) names the Molecule scenarios to run and how to run them with Podman.
-- **Logs.** Molecule logs go to `$ARTIFACTS_DIR`, not `/tmp`.
-
-Sessions with a developer present are not factory runs and follow the rest of this document unchanged.
-
 <!-- agency:managed:start source=templates/ansible/AGENTS.md.tmpl -->
 ## Required routing
 
