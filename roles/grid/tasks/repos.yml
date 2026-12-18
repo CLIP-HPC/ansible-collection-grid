@@ -53,6 +53,19 @@
       ansible.builtin.package:
         name: "http://linuxsoft.cern.ch/wlcg/el{{ ansible_facts['distribution_major_version'] }}/x86_64/{{ repo_pkg }}"
         state: present
+      register: grid_wlcg_repo_install
+
+    # The repository has priority=1, so dnf ignores any package of the same name in other
+    # repositories, even a newer one (e.g. xrootd 5 from WLCG hides xrootd 6 from EPEL).
+    # In check mode on a new host the repository file doesn't exist yet: skip.
+    - name: repos | Limit the WLCG repository to grid_wlcg_repo_includepkgs
+      when: not (ansible_check_mode and grid_wlcg_repo_install is changed)
+      ansible.builtin.lineinfile:
+        path: "/etc/yum.repos.d/wlcg-el{{ ansible_facts['distribution_major_version'] }}.repo"
+        regexp: '^includepkgs\s*='
+        line: "includepkgs={{ grid_wlcg_repo_includepkgs | join(' ') }}"
+        insertafter: '^\[wlcg\]'
+        state: "{{ (grid_wlcg_repo_includepkgs | length > 0) | ternary('present', 'absent') }}"
 
 
 - name: repos | Configure UMD repositories

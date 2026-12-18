@@ -4,6 +4,12 @@ clip.grid Release Notes
 
 .. contents:: Topics
 
+v2.6.0
+======
+Release Summary
+---------------
+- Grid: Add grid_wlcg_repo_includepkgs to limit what dnf takes from the WLCG repository (includepkgs in the [wlcg] section of /etc/yum.repos.d/wlcg-el<N>.repo). The repository has priority=1, so its packages hide packages of the same name from other repositories, even newer ones: on an XRootD server the WLCG xrootd 5 packages hide xrootd 6 from EPEL. The default (empty) keeps the repository unrestricted and removes an includepkgs line set before
+
 v2.5.2
 ======
 Release Summary
