@@ -131,3 +131,58 @@
               - grid_verify_pending_after == grid_verify_pending_before
             fail_msg: "dnf-automatic changed the pending non-CA updates: {{ grid_verify_pending_before | difference(grid_verify_pending_after) }}"
             success_msg: "{{ grid_verify_pending_before | length }} pending non-CA updates were left alone"
+
+    # grid_wlcg_repo_includepkgs: converge leaves it empty (no includepkgs line). Set it, check
+    # that dnf only offers the listed packages from the WLCG repository, then empty it again.
+    - name: Read the WLCG repository file after converge
+      ansible.builtin.slurp:
+        src: "/etc/yum.repos.d/wlcg-el{{ ansible_facts['distribution_major_version'] }}.repo"
+      register: grid_verify_wlcg_repo_default
+
+    - name: Assert the WLCG repository is unrestricted by default
+      ansible.builtin.assert:
+        that:
+          - "'includepkgs' not in (grid_verify_wlcg_repo_default.content | b64decode)"
+        fail_msg: "includepkgs is set although grid_wlcg_repo_includepkgs is empty"
+        success_msg: "The WLCG repository is unrestricted"
+
+    - name: Limit the WLCG repository
+      ansible.builtin.include_role:
+        name: clip.grid.grid
+        tasks_from: repos.yml
+      vars:
+        grid_wlcg_repo_includepkgs:
+          - wlcg-repo
+          - wlcg-iam-lsc-*
+
+    - name: List the packages dnf offers from the limited WLCG repository
+      ansible.builtin.command: dnf -q --disablerepo='*' --enablerepo=wlcg repoquery --qf '%{name}'
+      register: grid_verify_wlcg_limited
+      changed_when: false
+
+    - name: Assert dnf only offers the included packages
+      ansible.builtin.assert:
+        that:
+          - grid_verify_wlcg_limited.stdout_lines | length > 0
+          - grid_verify_wlcg_limited.stdout_lines | reject('match', '^(wlcg-repo|wlcg-iam-lsc-.*)$') | list | length == 0
+        fail_msg: "dnf offers other packages: {{ grid_verify_wlcg_limited.stdout_lines | reject('match', '^(wlcg-repo|wlcg-iam-lsc-.*)$') | list }}"
+        success_msg: "dnf offers only {{ grid_verify_wlcg_limited.stdout_lines | unique | join(', ') }}"
+
+    - name: Remove the limit again
+      ansible.builtin.include_role:
+        name: clip.grid.grid
+        tasks_from: repos.yml
+      vars:
+        grid_wlcg_repo_includepkgs: []
+
+    - name: Read the WLCG repository file after removing the limit
+      ansible.builtin.slurp:
+        src: "/etc/yum.repos.d/wlcg-el{{ ansible_facts['distribution_major_version'] }}.repo"
+      register: grid_verify_wlcg_repo_reset
+
+    - name: Assert the includepkgs line is gone
+      ansible.builtin.assert:
+        that:
+          - "'includepkgs' not in (grid_verify_wlcg_repo_reset.content | b64decode)"
+        fail_msg: "includepkgs is still set after grid_wlcg_repo_includepkgs was emptied"
+        success_msg: "An empty grid_wlcg_repo_includepkgs removes the limit"

@@ -1,6 +1,8 @@
 ---
 # defaults file for grid role
 grid_install_wlcg_repo: true
+# Packages dnf may take from the WLCG repository (includepkgs, globs allowed). Empty: all packages.
+grid_wlcg_repo_includepkgs: []
 grid_install_umd_repo: true
 grid_enable_fetch_crl: true
 grid_enable_certificates: true

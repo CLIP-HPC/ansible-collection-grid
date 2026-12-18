@@ -19,6 +19,26 @@ Install the [WLCG repository](http://linuxsoft.cern.ch/wlcg/) release package an
 Set to `false` when the repository is provided elsewhere (e.g. Satellite); the `wlcg-repo`
 package is then removed (the GPG key is left in place).
 
+    grid_wlcg_repo_includepkgs: []
+
+Packages dnf may take from the WLCG repository, written as `includepkgs` into the `[wlcg]`
+section of `/etc/yum.repos.d/wlcg-el<N>.repo` (globs allowed). Empty (the default) leaves the
+repository unrestricted and removes an `includepkgs` line set before. The repository has
+`priority=1`, so dnf ignores packages of the same name in other repositories, even newer ones:
+on an XRootD server the WLCG `xrootd` packages hide a newer XRootD from EPEL. Limit it to the
+packages you need from it, e.g. on a storage element that only needs the VOMS files:
+
+    grid_wlcg_repo_includepkgs:
+      - wlcg-repo
+      - wlcg-iam-lsc-*
+      - wlcg-iam-vomses-*
+      - wlcg-lsc-*
+      - wlcg-vomses-*
+      - desy-voms-all
+
+With `grid_node_type` set, also include the `ui` or `wn` meta package, `HEP_OSlibs` and the
+packages they pull in from the WLCG repository.
+
     grid_install_umd_repo: true
 
 Install the [UMD 5 repository](https://repository.egi.eu/sw/production/umd/) release package and GPG keys.
